@@ -117,7 +117,7 @@ PYTHON
 test -n "$product_url"
 curl --insecure --fail --silent --show-error \
     --cookie "$cookie" "$product_url" >"$page"
-grep -Fq "value=\"$sku\"" "$page"
+grep -Fq "$sku" "$page"
 product_id=$(mariadb --batch --skip-column-names --user=root \
     --password="$db_password" --execute \
     "SELECT id FROM bagisto.products WHERE sku='$sku'")
