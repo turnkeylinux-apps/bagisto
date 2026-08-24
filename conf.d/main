@@ -26,6 +26,11 @@ set_env() {
     fi
 }
 
+stop_mariadb() {
+    service mariadb stop || true
+}
+trap stop_mariadb EXIT
+
 # Install the integrity-pinned official Bagisto release.
 mkdir -p "$WEBROOT"
 tar --extract --gzip --file "$ARCHIVE" --directory "$WEBROOT" \
@@ -91,3 +96,4 @@ a2enmod rewrite
 systemctl enable bagisto-queue.service bagisto-scheduler.timer
 
 service mariadb stop
+trap - EXIT
