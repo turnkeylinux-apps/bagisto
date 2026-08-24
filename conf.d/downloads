@@ -1,13 +1,23 @@
 #!/bin/bash -ex
 
-dl() {
-    [ "$FAB_HTTP_PROXY" ] && PROXY="--proxy $FAB_HTTP_PROXY"
-    cd $2; curl -L -f -O -J $PROXY $1; cd -
-}
-
-REPO=bagisto/bagisto
-VERSION=$(gh_releases ${REPO} | grep -v "ALPHA\|BETA" | sort -V | tail -1)
-URL="https://github.com/${REPO}/archive/${VERSION}.tar.gz"
+VERSION=2.4.10
+TAG="v$VERSION"
+COMMIT=72beea139e644e9e1b6981b717d57dfa68ad3106
+SHA256=69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c
+URL="https://codeload.github.com/bagisto/bagisto/tar.gz/refs/tags/$TAG"
 SRC=/usr/local/src
+ARCHIVE="$SRC/bagisto-$TAG.tar.gz"
 
-dl $URL $SRC
+proxy=()
+[[ -z ${FAB_HTTP_PROXY:-} ]] || proxy=(--proxy "$FAB_HTTP_PROXY")
+
+curl --fail --location --show-error "${proxy[@]}" --output "$ARCHIVE" "$URL"
+echo "$SHA256  $ARCHIVE" | sha256sum --check --strict
+
+cat >"$SRC/bagisto-release" <<EOF
+BAGISTO_VERSION=$VERSION
+BAGISTO_TAG=$TAG
+BAGISTO_COMMIT=$COMMIT
+BAGISTO_SOURCE_URL=$URL
+BAGISTO_SOURCE_SHA256=$SHA256
+EOF

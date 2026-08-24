@@ -10,56 +10,80 @@ ADMIN_MAIL="${ADMIN_USER}@${ADMIN_DOMAIN}"
 ADMIN_PASS=turnkey1
 
 SRC=/usr/local/src
+# shellcheck disable=SC1091
+. "$SRC/bagisto-release"
 WEBROOT=/var/www/bagisto
 CONF=$WEBROOT/.env
+ARCHIVE="$SRC/bagisto-$BAGISTO_TAG.tar.gz"
 
-LOC_SHARE=/usr/local/share
-LOC_BIN=/usr/local/bin
+set_env() {
+    local key=$1 value=$2
 
-# install Bagisto
-tar xf $SRC/bagisto-*.tar.gz -C /var/www
-mv $WEBROOT* $WEBROOT
-rm -f $SRC/bagisto-*.tar.gz
+    if grep -q "^${key}=" "$CONF"; then
+        sed -i "s|^${key}=.*|${key}=${value}|" "$CONF"
+    else
+        printf '%s=%s\n' "$key" "$value" >>"$CONF"
+    fi
+}
 
-service mysql start
+# Install the integrity-pinned official Bagisto release.
+mkdir -p "$WEBROOT"
+tar --extract --gzip --file "$ARCHIVE" --directory "$WEBROOT" \
+    --strip-components=1
+rm -f "$ARCHIVE"
+install -D -m 0644 "$SRC/bagisto-release" \
+    /usr/local/share/bagisto-release
+rm -f "$SRC/bagisto-release"
 
-mysqladmin create $DB_NAME
-mysql --batch --execute "grant all privileges on $DB_NAME.* to $DB_USER@localhost identified by '$DB_PASS'; flush privileges;"
+service mariadb start
+
+mariadb --batch --execute "CREATE DATABASE $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mariadb --batch --execute "CREATE USER '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASS';"
+mariadb --batch --execute "GRANT ALL PRIVILEGES ON $DB_NAME.* TO '$DB_USER'@'localhost'; FLUSH PRIVILEGES;"
 
 # Ensure that turnkey-artisan knows where webroot is
-sed -i "\|^export WEBROOT| s|=.*|="$WEBROOT"|" /usr/local/bin/turnkey-artisan
+sed -i "s|^export WEBROOT=.*|export WEBROOT=\"$WEBROOT\"|" \
+    /usr/local/bin/turnkey-artisan
 
-cd $WEBROOT
-chown -R www-data:www-data $WEBROOT
-turnkey-composer install --no-dev --prefer-source || true
+cd "$WEBROOT"
+chown -R www-data:www-data "$WEBROOT"
+turnkey-composer install --no-dev --prefer-dist --no-interaction --no-progress \
+    --optimize-autoloader
 tkl-composer-squash-vendor
 
-[[ ! -f "$CONF" ]] && cp $CONF.example $CONF
+[[ -f "$CONF" ]] || cp "$CONF.example" "$CONF"
 
-sed -i "\|APP_URL=|s|=.*|=http://localhost|" $CONF
-sed -i "\|DB_DATABASE=|s|=.*|=$DB_NAME|" $CONF
-sed -i "\|DB_USERNAME=|s|=.*|=$DB_USER|" $CONF
-sed -i "\|DB_PASSWORD=|s|=.*|=$DB_PASS|" $CONF
-sed -i "\|APP_DEBUG=|s|=.*|=false|" $CONF
-sed -i "\|MAIL_DRIVER=|s|=.*|=mail|" $CONF
-sed -i "\|MAIL_HOST=|s|=.*|=localhost|" $CONF
-sed -i "\|MAIL_FROM_ADDR=|s|=.*|=$ADMIN_MAIL|" $CONF
-sed -i "\|MAIL_REPLYTO_ADDR=|s|=.*|=$ADMIN_MAIL|" $CONF
+set_env APP_ENV production
+set_env APP_URL https://localhost
+set_env APP_DEBUG false
+set_env DB_CONNECTION mariadb
+set_env DB_HOST localhost
+set_env DB_PORT 3306
+set_env DB_DATABASE "$DB_NAME"
+set_env DB_USERNAME "$DB_USER"
+set_env DB_PASSWORD "$DB_PASS"
+set_env SESSION_DRIVER database
+set_env QUEUE_CONNECTION database
+set_env CACHE_STORE file
+set_env MAIL_MAILER sendmail
+set_env MAIL_FROM_ADDRESS "$ADMIN_MAIL"
+set_env MAIL_FROM_NAME Bagisto
+set_env ADMIN_MAIL_ADDRESS "$ADMIN_MAIL"
+set_env CONTACT_MAIL_ADDRESS "$ADMIN_MAIL"
 
-chown www-data:www-data $CONF
-echo 0 | turnkey-artisan bagisto:install
+chown www-data:www-data "$CONF"
+turnkey-artisan bagisto:install --no-interaction
 
-mysql --batch --execute "update bagisto.admins set name='$ADMIN_USER' where id='1';"
+mariadb --batch --execute "UPDATE bagisto.admins SET name='$ADMIN_USER' WHERE id=1;"
 /usr/lib/inithooks/bin/bagisto.py --email="$ADMIN_MAIL" --pass="$ADMIN_PASS"
 
-turnkey-artisan config:cache
-turnkey-artisan key:generate --force
-turnkey-artisan config:clear
+turnkey-artisan optimize:clear
 
 a2dissite 000-default
 a2enmod headers
 a2ensite bagisto
-
 a2enmod rewrite
 
-service mysql stop
+systemctl enable bagisto-queue.service bagisto-scheduler.timer
+
+service mariadb stop

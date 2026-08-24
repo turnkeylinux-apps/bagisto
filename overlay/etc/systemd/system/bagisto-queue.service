@@ -1,0 +1,16 @@
+[Unit]
+Description=Bagisto database queue worker
+After=mariadb.service network.target
+Requires=mariadb.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/bagisto
+ExecStart=/usr/bin/php artisan queue:work database --sleep=3 --tries=3 --timeout=90 --no-interaction
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

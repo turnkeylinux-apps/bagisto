@@ -1,0 +1,11 @@
+[Unit]
+Description=Run scheduled Bagisto tasks
+After=mariadb.service network.target
+Requires=mariadb.service
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/bagisto
+ExecStart=/usr/bin/php artisan schedule:run --no-interaction

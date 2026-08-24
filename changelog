@@ -1,3 +1,18 @@
+turnkey-bagisto-19.0 (1) turnkey; urgency=low
+
+  * Update Bagisto to upstream v2.4.10 with a pinned source archive digest.
+
+  * Add a hash-verifying Bagisto updater and supervised database queue worker.
+
+  * Run the Bagisto scheduler every minute with a systemd timer.
+
+  * Update Bagisto configuration for its Laravel 12 environment contract.
+
+  * Upgrade the base distribution to Debian 13/Trixie. See the TurnKey Core
+    19.0 changelog for inherited platform changes.
+
+ -- TurnKey Linux release engineering <release@turnkeylinux.org>  Mon, 24 Aug 2026 00:00:00 +0000
+
 turnkey-bagisto-18.0 (1) turnkey; urgency=low
 
   * Update Bagisto to latest upstream stable - v1.5.1.
