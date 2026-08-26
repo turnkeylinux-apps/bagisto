@@ -10,3 +10,4 @@ if [[ -e $INITHOOKS_CONF ]]; then
 fi
 
 "$INITHOOKS_PATH/bin/bagisto.py" --pass="$APP_PASS" --email="$APP_EMAIL"
+service mariadb start
