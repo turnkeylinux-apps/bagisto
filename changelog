@@ -4,6 +4,9 @@ turnkey-bagisto-19.0 (1) turnkey; urgency=low
 
   * Add a hash-verifying Bagisto updater and supervised database queue worker.
 
+  * Preserve uploads received during update staging and keep the public
+    storage link valid after the staged release is activated.
+
   * Run the Bagisto scheduler every minute with a systemd timer.
 
   * Update Bagisto configuration for its Laravel 12 environment contract.

@@ -94,7 +94,6 @@ actual_version=$(sed -n "s/.*BAGISTO_VERSION = '\([^']*\)'.*/\1/p" \
 
 cp --preserve=mode,ownership,timestamps "$current/.env" "$stage/.env"
 mkdir -p "$stage/storage/app/public"
-cp --archive "$current/storage/app/public/." "$stage/storage/app/public/"
 chown -R www-data:www-data "$stage"
 
 runuser www-data -s /bin/bash -c \
@@ -104,10 +103,12 @@ runuser www-data -s /bin/bash -c \
 maintenance=true
 systemctl stop bagisto-queue.service bagisto-scheduler.timer
 
+cp --archive "$current/storage/app/public/." "$stage/storage/app/public/"
+
 runuser www-data -s /bin/bash -c \
     "cd $(printf '%q' "$stage"); php artisan migrate --force --no-interaction"
 runuser www-data -s /bin/bash -c \
-    "cd $(printf '%q' "$stage"); php artisan storage:link --force"
+    "cd $(printf '%q' "$stage"); php artisan storage:link --relative --force"
 runuser www-data -s /bin/bash -c \
     "cd $(printf '%q' "$stage"); php artisan optimize:clear"
 
