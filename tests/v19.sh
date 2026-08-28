@@ -68,8 +68,8 @@ test -x /usr/local/sbin/bagisto-update
 curl --insecure --fail --silent --show-error --location \
     http://127.0.0.1/ >"$page"
 grep -qi 'Bagisto' "$page"
-curl --insecure --fail --silent --show-error "$base/up" |
-    grep -q '"status":"ok"'
+curl --insecure --fail --silent --show-error "$base/up" >"$page"
+grep -Fq 'Application up' "$page"
 
 login_url=$base/admin/login
 curl --insecure --fail --silent --show-error \
