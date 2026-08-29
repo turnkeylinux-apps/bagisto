@@ -12,6 +12,8 @@ response=/tmp/tkl-bagisto-response.$$
 schedule=/tmp/tkl-bagisto-schedule.$$
 policy=/tmp/tkl-bagisto-policy.$$
 queue_marker=/tmp/tkl-bagisto-queue.$$
+psysh_config=$(mktemp -d /tmp/tkl-bagisto-psysh.XXXXXXXX)
+chown www-data:www-data "$psysh_config"
 
 report_error() {
     printf 'test_failure line=%s status=%s command=%q\n' \
@@ -23,6 +25,7 @@ trap 'report_error "$LINENO" "$?" "$BASH_COMMAND"' ERR
 cleanup() {
     rm -f -- "$cookie" "$page" "$response" "$schedule" "$policy" \
         "$queue_marker"
+    rm -rf -- "$psysh_config"
 }
 trap cleanup EXIT
 
@@ -129,9 +132,9 @@ mariadb --batch --skip-column-names --user=root \
 
 cd /var/www/bagisto
 runuser www-data -s /bin/bash -c \
-    "php artisan tinker --execute='if (config(\"database.default\") !== \"mariadb\" || DB::connection()->getDatabaseName() !== \"bagisto\" || DB::selectOne(\"SELECT 1 AS healthy\")->healthy !== 1) { exit(1); }'"
+    "XDG_CONFIG_HOME='$psysh_config' php artisan tinker --execute='if (config(\"database.default\") !== \"mariadb\" || DB::connection()->getDatabaseName() !== \"bagisto\" || DB::selectOne(\"SELECT 1 AS healthy\")->healthy !== 1) { exit(1); }'"
 runuser www-data -s /bin/bash -c \
-    "php artisan tinker --execute='\$path=\"$queue_marker\"; dispatch(function () use (\$path) { file_put_contents(\$path, \"queue-ok\"); });'"
+    "XDG_CONFIG_HOME='$psysh_config' php artisan tinker --execute='\$path=\"$queue_marker\"; dispatch(function () use (\$path) { file_put_contents(\$path, \"queue-ok\"); });'"
 for _attempt in $(seq 1 30); do
     [[ -f $queue_marker ]] && break
     sleep 1
