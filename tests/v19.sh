@@ -13,6 +13,7 @@ schedule=/tmp/tkl-bagisto-schedule.$$
 policy=/tmp/tkl-bagisto-policy.$$
 queue_marker=/tmp/tkl-bagisto-queue.$$
 psysh_config=$(mktemp -d /tmp/tkl-bagisto-psysh.XXXXXXXX)
+job_file=/var/www/bagisto/app/Jobs/TklV19Probe.php
 chown www-data:www-data "$psysh_config"
 
 report_error() {
@@ -24,7 +25,7 @@ trap 'report_error "$LINENO" "$?" "$BASH_COMMAND"' ERR
 
 cleanup() {
     rm -f -- "$cookie" "$page" "$response" "$schedule" "$policy" \
-        "$queue_marker"
+        "$queue_marker" "$job_file"
     rm -rf -- "$psysh_config"
 }
 trap cleanup EXIT
@@ -133,8 +134,29 @@ mariadb --batch --skip-column-names --user=root \
 cd /var/www/bagisto
 runuser www-data -s /bin/bash -c \
     "XDG_CONFIG_HOME='$psysh_config' php artisan tinker --execute='if (config(\"database.default\") !== \"mariadb\" || DB::connection()->getDatabaseName() !== \"bagisto\" || DB::selectOne(\"SELECT 1 AS healthy\")->healthy !== 1) { exit(1); }'"
+install -d --owner=www-data --group=www-data /var/www/bagisto/app/Jobs
+cat >"$job_file" <<'PHP'
+<?php
+
+namespace App\Jobs;
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+
+final class TklV19Probe implements ShouldQueue
+{
+    public function __construct(public string $path)
+    {
+    }
+
+    public function handle(): void
+    {
+        file_put_contents($this->path, 'queue-ok');
+    }
+}
+PHP
+chown www-data:www-data "$job_file"
 runuser www-data -s /bin/bash -c \
-    "XDG_CONFIG_HOME='$psysh_config' php artisan tinker --execute='\$path=\"$queue_marker\"; dispatch(function () use (\$path) { file_put_contents(\$path, \"queue-ok\"); });'"
+    "XDG_CONFIG_HOME='$psysh_config' php artisan tinker --execute='dispatch(new App\\Jobs\\TklV19Probe(\"$queue_marker\"));'"
 for _attempt in $(seq 1 30); do
     [[ -f $queue_marker ]] && break
     sleep 1
