@@ -109,7 +109,7 @@ runuser www-data -s /bin/bash -c \
     "cd $(printf '%q' "$stage"); php artisan bagisto:install --no-interaction"
 set_env "$stage/.env" APP_ENV production
 runuser www-data -s /bin/bash -c \
-    "cd $(printf '%q' "$stage"); php artisan storage:link --relative --force; php artisan optimize:clear"
+    "cd $(printf '%q' "$stage"); php artisan optimize:clear"
 
 admin_hash=$(php -r 'echo password_hash($argv[1], PASSWORD_BCRYPT);' "$app_password")
 mariadb --batch --user=root --password="$db_password" --execute \
@@ -118,6 +118,8 @@ mariadb --batch --user=root --password="$db_password" --execute \
 systemctl stop bagisto-queue.service bagisto-scheduler.timer
 mv /var/www/bagisto "$accepted"
 mv "$stage" /var/www/bagisto
+runuser www-data -s /bin/bash -c \
+    'cd /var/www/bagisto; php artisan storage:link --force'
 systemctl restart apache2.service
 systemctl start bagisto-scheduler.timer bagisto-queue.service
 
