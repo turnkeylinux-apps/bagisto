@@ -194,12 +194,14 @@ if grep -Rqi bookworm /etc/apt/sources.list.d; then
     exit 1
 fi
 
+bash /run/tkl-v19-tests/tests/bagisto-upgrade.sh
+
 cat >"$result" <<EOF
 package_source=Debian 13 Trixie APT repositories for PHP 8.4, Composer, Apache and MariaDB; official Bagisto v2.4.10 GitHub release source
 installed_version=Bagisto 2.4.10; PHP $php_version; Composer $composer_version; Apache $apache_version; MariaDB $mariadb_version
-runtime_checks=normal init; HTTPS storefront and health endpoint; administrator HTTP login; administrator product create and read with MariaDB readback; Laravel MariaDB connection; supervised database queue execution; registered and successful systemd scheduler run
-updater_command=bagisto-update --check; bagisto-update VERSION SHA256 after backup and release-note review
-updater_result=official GitHub release candidate $latest discovered without changing the installation; updater requires a caller-supplied source digest and stages dependencies and migrations before switching source
+runtime_checks=normal init; HTTPS storefront and health endpoint; administrator HTTP login; administrator product create and read with MariaDB readback; Laravel MariaDB connection; supervised database queue execution; registered and successful systemd scheduler run; post-upgrade storefront, admin authentication, product, MariaDB, queue, scheduler and upload smoke
+updater_command=bagisto-update --check; bagisto-update 2.4.10 69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c
+updater_result=official GitHub release candidate $latest discovered; disposable official v2.4.9 state upgraded through the production updater to pinned v2.4.10 with representative administrator, product, MariaDB and upload state preserved, including an upload created after staging began and a valid relative public/storage link
 updater_channel=official bagisto/bagisto GitHub releases and Debian Trixie APT repositories
-integrity_evidence=Bagisto tag v2.4.10 commit 72beea139e644e9e1b6981b717d57dfa68ad3106 source SHA-256 69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c; Composer lock installed; APT accepted signed Trixie metadata; no Bookworm source remained
+integrity_evidence=Bagisto tag v2.4.10 commit 72beea139e644e9e1b6981b717d57dfa68ad3106 source SHA-256 69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c; upgrade origin tag v2.4.9 commit 5477f7037627c27224b0341943baba8720a0344f source SHA-256 21e167310282df023bee122c880df73e3bb9c45fd61eee08b4f5adcc29437912; Composer locks installed; APT accepted signed Trixie metadata; no Bookworm source remained
 EOF
