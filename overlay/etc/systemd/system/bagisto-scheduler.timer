@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Bagisto scheduler every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+Unit=bagisto-scheduler.service
+
+[Install]
+WantedBy=timers.target

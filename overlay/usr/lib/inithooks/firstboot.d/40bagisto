@@ -1,8 +1,13 @@
 #!/bin/bash -e
-# set invoice bagisto admin password & email
+# Set the Bagisto administrator password and email.
 
+# shellcheck disable=SC1091
 . /etc/default/inithooks
 
-[ -e $INITHOOKS_CONF ] && . $INITHOOKS_CONF
+if [[ -e $INITHOOKS_CONF ]]; then
+    # shellcheck disable=SC1090
+    . "$INITHOOKS_CONF"
+fi
 
-$INITHOOKS_PATH/bin/bagisto.py --pass="$APP_PASS" --email="$APP_EMAIL"
+"$INITHOOKS_PATH/bin/bagisto.py" --pass="$APP_PASS" --email="$APP_EMAIL"
+service mariadb start

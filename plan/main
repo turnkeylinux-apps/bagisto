@@ -6,6 +6,7 @@ python3-bcrypt
 build-essential
 
 php-json
+php-bcmath
 php-curl
 php-mbstring
 php-gd
