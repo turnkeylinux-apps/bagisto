@@ -25,8 +25,8 @@ def usage(s=None):
 
 def main():
     try:
-        opts, args = getopt.gnu_getopt(sys.argv[1:], "h",
-                                       ['help', 'pass=', 'email='])
+        opts, _args = getopt.gnu_getopt(sys.argv[1:], "h",
+                                        ['help', 'pass=', 'email='])
     except getopt.GetoptError as e:
         usage(e)
 
@@ -59,7 +59,7 @@ def main():
 
     salt = bcrypt.gensalt()
     hashpass = bcrypt.hashpw(password.encode('utf8'), salt).decode('utf8')
-    
+
     m = MySQL()
     m.execute('UPDATE bagisto.admins SET password=%s WHERE id=1;', (hashpass,))
     m.execute('UPDATE bagisto.admins SET email=%s WHERE id=1;', (email,))

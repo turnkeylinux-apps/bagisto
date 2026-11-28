@@ -1,0 +1,130 @@
+#!/bin/bash
+set -Eeuo pipefail
+umask 077
+
+current=/var/www/bagisto
+release_file=/usr/local/share/bagisto-release
+api=https://api.github.com/repos/bagisto/bagisto
+maintenance=false
+
+die() {
+    echo "bagisto-update: $*" >&2
+    exit 1
+}
+
+current_version() {
+    sed -n "s/.*BAGISTO_VERSION = '\([^']*\)'.*/\1/p" \
+        "$current/packages/Webkul/Core/src/Core.php"
+}
+
+check_latest() {
+    local metadata latest
+
+    metadata=$(curl --fail --silent --show-error \
+        --header 'Accept: application/vnd.github+json' \
+        "$api/releases/latest")
+    latest=$(python3 -c \
+        'import json,sys; print(json.load(sys.stdin)["tag_name"])' \
+        <<<"$metadata")
+    [[ $latest =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || \
+        die "official release API returned an invalid tag: $latest"
+
+    printf 'installed=%s\nlatest=%s\nsource=https://github.com/bagisto/bagisto/releases/tag/%s\n' \
+        "$(current_version)" "${latest#v}" "$latest"
+}
+
+usage() {
+    cat >&2 <<'EOF'
+Usage:
+  bagisto-update --check
+  bagisto-update VERSION SHA256
+
+Back up the database and uploaded files, review Bagisto's release-specific
+upgrade notes, then supply the selected official release and the independently
+verified SHA-256 of its codeload.github.com source archive.
+EOF
+    exit 2
+}
+
+resume_after_failure() {
+    local status=$?
+
+    if ((status != 0)) && [[ $maintenance == true ]]; then
+        set +e
+        systemctl start bagisto-scheduler.timer bagisto-queue.service
+        /usr/local/bin/turnkey-artisan up
+    fi
+
+    exit "$status"
+}
+trap resume_after_failure EXIT
+
+[[ ${EUID:-$(id -u)} -eq 0 ]] || die "must run as root"
+
+if [[ ${1:-} == --check && $# -eq 1 ]]; then
+    check_latest
+    exit 0
+fi
+
+[[ $# -eq 2 ]] || usage
+version=$1
+expected_sha=$2
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "invalid VERSION"
+[[ $expected_sha =~ ^[0-9a-f]{64}$ ]] || die "invalid SHA256"
+
+exec 9>/run/lock/bagisto-update.lock
+flock --nonblock 9 || die "another update is running"
+
+tag="v$version"
+url="https://codeload.github.com/bagisto/bagisto/tar.gz/refs/tags/$tag"
+archive=$(mktemp /var/tmp/bagisto-update.XXXXXX.tar.gz)
+stage=$(mktemp -d /var/www/.bagisto-update.XXXXXX)
+previous="/var/www/bagisto.previous-$(date -u +%Y%m%dT%H%M%SZ)"
+
+[[ ! -e $previous ]] || die "rollback path already exists: $previous"
+curl --fail --location --show-error --output "$archive" "$url"
+echo "$expected_sha  $archive" | sha256sum --check --strict
+tar --extract --gzip --file "$archive" --directory "$stage" \
+    --strip-components=1
+
+actual_version=$(sed -n "s/.*BAGISTO_VERSION = '\([^']*\)'.*/\1/p" \
+    "$stage/packages/Webkul/Core/src/Core.php")
+[[ $actual_version == "$version" ]] || \
+    die "archive contains Bagisto $actual_version, expected $version"
+
+cp --preserve=mode,ownership,timestamps "$current/.env" "$stage/.env"
+mkdir -p "$stage/storage/app/public"
+chown -R www-data:www-data "$stage"
+
+runuser www-data -s /bin/bash -c \
+    "cd $(printf '%q' "$stage"); composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader"
+
+/usr/local/bin/turnkey-artisan down --retry=60
+maintenance=true
+systemctl stop bagisto-queue.service bagisto-scheduler.timer
+
+cp --archive "$current/storage/app/public/." "$stage/storage/app/public/"
+
+runuser www-data -s /bin/bash -c \
+    "cd $(printf '%q' "$stage"); php artisan migrate --force --no-interaction"
+runuser www-data -s /bin/bash -c \
+    "cd $(printf '%q' "$stage"); php artisan storage:link --relative --force"
+runuser www-data -s /bin/bash -c \
+    "cd $(printf '%q' "$stage"); php artisan optimize:clear"
+
+mv "$current" "$previous"
+mv "$stage" "$current"
+
+cat >"$release_file" <<EOF
+BAGISTO_VERSION=$version
+BAGISTO_TAG=$tag
+BAGISTO_SOURCE_URL=$url
+BAGISTO_SOURCE_SHA256=$expected_sha
+EOF
+
+systemctl start bagisto-scheduler.timer bagisto-queue.service
+/usr/local/bin/turnkey-artisan up
+maintenance=false
+
+printf 'Bagisto %s installed. Previous source retained at %s.\n' \
+    "$version" "$previous"

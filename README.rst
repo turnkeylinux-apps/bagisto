@@ -14,12 +14,15 @@ consult the `developer docs`_ and `develop your own`_.
 This TurnKey appliance also includes all the standard features in
 `TurnKey Core`_, and on top of that:
 
-- Bagisto:
+- Bagisto 2.4:
 
-  - Latest Bagisto release installed via source tarball to /var/www/bagisto,
-    dependencies installed via composer_.
+  - Official Bagisto release installed from a verified source tarball to
+    /var/www/bagisto, with dependencies installed via composer_.
   - Includes turnkey-composer_ and turnkey-artisan_ (wrapper scripts which
     run composer_ and artisan_ respectively; as www-data user).
+  - Database-backed jobs are processed by a supervised queue worker, and the
+    Laravel scheduler runs every minute.
+  - ``bagisto-update`` provides a hash-verified upstream update path.
 
 - SSL support out of the box.
 - `Adminer`_ administration frontend for MySQL (MariaDB) (listening on port
@@ -34,8 +37,8 @@ Credentials *(passwords set at first boot)*
 
 -  Adminer: username **adminer**
 
--  Bagisto: username is email - set at firstboot
-   Login at http://<Bagisto_IP>/admin/login
+-  Bagisto: username is email, set at firstboot
+   Login at https://<Bagisto_IP>/admin/login
 
 .. _Bagisto: https://bagisto.com/en/
 .. _extensions: https://bagisto.com/en/extensions/
