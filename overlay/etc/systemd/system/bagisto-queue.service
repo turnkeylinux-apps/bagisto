@@ -9,7 +9,7 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/bagisto
 ExecStart=/usr/bin/php artisan queue:work database --sleep=3 --tries=3 --timeout=90 --no-interaction
-Restart=on-failure
+Restart=always
 RestartSec=5s
 
 [Install]
