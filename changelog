@@ -3,6 +3,8 @@ turnkey-bagisto-19.1 (1) turnkey; urgency=medium
   * Configure the store address and managed notification recipients during
     setup and reconfiguration, while preserving customized settings.
   * Correct the default footer links and reload queued mail configuration.
+  * Update Bagisto to the pinned upstream 2.4.14 source and dependencies.
+  * Use Debian Node.js packages for application development.
 
  -- Liraz Siri <liraz@liraz.org>  Sun, 29 Nov 2026 00:00:00 +0000
 

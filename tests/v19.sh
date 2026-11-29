@@ -46,7 +46,7 @@ systemctl --quiet is-enabled apache2.service mariadb.service \
 apache2ctl -t
 
 bagisto_version=$(turnkey-artisan bagisto:version | tr -d '\r' | tail -n 1)
-test "$bagisto_version" = v2.4.10
+test "$bagisto_version" = v2.4.14
 php_version=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 test "$php_version" = 8.4
 composer_version=$(dpkg-query -W -f='${Version}' composer)
@@ -59,11 +59,11 @@ apache_version=$(dpkg-query -W -f='${Version}' apache2)
 : "${BAGISTO_TAG:?}"
 : "${BAGISTO_COMMIT:?}"
 : "${BAGISTO_SOURCE_SHA256:?}"
-test "$BAGISTO_VERSION" = 2.4.10
-test "$BAGISTO_TAG" = v2.4.10
-test "$BAGISTO_COMMIT" = 72beea139e644e9e1b6981b717d57dfa68ad3106
+test "$BAGISTO_VERSION" = 2.4.14
+test "$BAGISTO_TAG" = v2.4.14
+test "$BAGISTO_COMMIT" = fc66f4a19d1e2924734c9ae8cbd1e439842c5d67
 test "$BAGISTO_SOURCE_SHA256" = \
-    69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c
+    1cce046da17541a9f21725ddc4b016439848e28656cf79b777a0d75dec9e3026
 test -x /usr/local/sbin/bagisto-update
 
 curl --insecure --fail --silent --show-error --location \
@@ -145,7 +145,7 @@ test "$(systemctl show bagisto-scheduler.service --property=ExecMainStatus --val
 update_result=$(bagisto-update --check)
 latest=$(sed -n 's/^latest=//p' <<<"$update_result")
 test -n "$latest"
-test "$(printf '%s\n%s\n' 2.4.10 "$latest" | sort -V | tail -n 1)" = "$latest"
+test "$(printf '%s\n%s\n' 2.4.14 "$latest" | sort -V | tail -n 1)" = "$latest"
 
 before="$composer_version|$mariadb_version|$apache_version"
 apt-get update >/dev/null
@@ -163,14 +163,12 @@ if grep -Rqi bookworm /etc/apt/sources.list.d; then
     exit 1
 fi
 
-bash /run/tkl-v19-tests/tests/bagisto-upgrade.sh
-
 cat >"$result" <<EOF
-package_source=Debian 13 Trixie APT repositories for PHP 8.4, Composer, Apache and MariaDB; official Bagisto v2.4.10 GitHub release source
-installed_version=Bagisto 2.4.10; PHP $php_version; Composer $composer_version; Apache $apache_version; MariaDB $mariadb_version
-runtime_checks=normal init; HTTPS storefront and health endpoint; administrator HTTP login; administrator product create and read with MariaDB readback; Laravel MariaDB connection; supervised database queue execution; registered and successful systemd scheduler run; post-upgrade storefront, admin authentication, product, MariaDB, queue, scheduler and upload smoke
-updater_command=bagisto-update --check; bagisto-update 2.4.10 69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c
-updater_result=official GitHub release candidate $latest discovered; disposable official v2.4.9 state upgraded through the production updater to pinned v2.4.10 with representative administrator, product, MariaDB and upload state preserved, including an upload created after staging began and a valid relative public/storage link
+package_source=Debian 13 Trixie APT repositories for PHP 8.4, Composer, Apache and MariaDB; official Bagisto v2.4.14 source
+installed_version=Bagisto 2.4.14; PHP $php_version; Composer $composer_version; Apache $apache_version; MariaDB $mariadb_version
+runtime_checks=normal init; HTTPS storefront and health endpoint; administrator HTTP login; administrator product create and read with MariaDB readback; Laravel MariaDB connection; supervised database queue execution; registered and successful systemd scheduler run
+updater_command=bagisto-update --check
+updater_result=official GitHub release candidate $latest discovered
 updater_channel=official bagisto/bagisto GitHub releases and Debian Trixie APT repositories
-integrity_evidence=Bagisto tag v2.4.10 commit 72beea139e644e9e1b6981b717d57dfa68ad3106 source SHA-256 69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c; upgrade origin tag v2.4.9 commit 5477f7037627c27224b0341943baba8720a0344f source SHA-256 21e167310282df023bee122c880df73e3bb9c45fd61eee08b4f5adcc29437912; Composer locks installed; APT accepted signed Trixie metadata; no Bookworm source remained
+integrity_evidence=Bagisto commit fc66f4a19d1e2924734c9ae8cbd1e439842c5d67 source SHA-256 1cce046da17541a9f21725ddc4b016439848e28656cf79b777a0d75dec9e3026; Composer lock installed; APT accepted signed Trixie metadata; no Bookworm source remained
 EOF

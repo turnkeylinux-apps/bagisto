@@ -51,9 +51,13 @@ sed -i "s|^export WEBROOT=.*|export WEBROOT=\"$WEBROOT\"|" \
     /usr/local/bin/turnkey-artisan
 
 cd "$WEBROOT"
+echo '55d2ebfa2ecbb343328a9f36773946b99574e55d2aea366839957ae3c079e182  composer.lock' | sha256sum --check --strict
+echo '16502fac760b4cbaf176d12fe542138660f6640a5571574426c3d5bb812ad315  composer.json' | sha256sum --check --strict
 chown -R www-data:www-data "$WEBROOT"
 turnkey-composer install --no-dev --prefer-dist --no-interaction --no-progress \
     --optimize-autoloader
+echo '55d2ebfa2ecbb343328a9f36773946b99574e55d2aea366839957ae3c079e182  composer.lock' | sha256sum --check --strict
+echo '16502fac760b4cbaf176d12fe542138660f6640a5571574426c3d5bb812ad315  composer.json' | sha256sum --check --strict
 tkl-composer-squash-vendor
 
 [[ -f "$CONF" ]] || cp "$CONF.example" "$CONF"

@@ -1,10 +1,10 @@
 #!/bin/bash -ex
 
-VERSION=2.4.10
+VERSION=2.4.14
 TAG="v$VERSION"
-COMMIT=72beea139e644e9e1b6981b717d57dfa68ad3106
-SHA256=69340e294f7a8408d6380105b306204ffb3be8dc98cb274646aef67a7cce006c
-URL="https://codeload.github.com/bagisto/bagisto/tar.gz/refs/tags/$TAG"
+COMMIT=fc66f4a19d1e2924734c9ae8cbd1e439842c5d67
+SHA256=1cce046da17541a9f21725ddc4b016439848e28656cf79b777a0d75dec9e3026
+URL="https://codeload.github.com/bagisto/bagisto/tar.gz/$COMMIT"
 SRC=/usr/local/src
 ARCHIVE="$SRC/bagisto-$TAG.tar.gz"
 
